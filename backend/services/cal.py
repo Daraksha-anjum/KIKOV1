@@ -22,9 +22,17 @@ class CALService:
         timeline_memories = get_timeline_memories()
         for ev in timeline_memories:
             ev_date = ev.get('event_date')
+            ev_time = ev.get('event_time')
             content = ev.get('content', '')
             category = ev.get('category', '')
             content_lower = content.lower()
+
+            scheduled_for = None
+            if ev_date:
+                if ev_time:
+                    scheduled_for = f"{ev_date}T{ev_time}:00"
+                else:
+                    scheduled_for = f"{ev_date}T09:00:00"
 
             # Interview / Exam Today
             if ev_date == today_str and ("interview" in content_lower or "exam" in content_lower or "test" in content_lower):
@@ -35,7 +43,8 @@ class CALService:
                     priority="high",
                     title="Milestone Today",
                     message="Today is the day! Wishing you immense focus and calm for your interview.",
-                    action_prompt="Hey KIKO, give me a quick pep talk before my interview today."
+                    action_prompt="Hey KIKO, give me a quick pep talk before my interview today.",
+                    scheduled_for=scheduled_for
                 )
 
             # Interview / Exam Tomorrow
@@ -47,7 +56,8 @@ class CALService:
                     priority="high",
                     title="Upcoming Milestone Tomorrow",
                     message="Good luck for tomorrow's interview. Remember to rest well and stay confident.",
-                    action_prompt="Hey KIKO, help me do a quick review before my interview tomorrow."
+                    action_prompt="Hey KIKO, help me do a quick review before my interview tomorrow.",
+                    scheduled_for=scheduled_for
                 )
 
             # Birthday / Anniversary Tomorrow
@@ -59,7 +69,21 @@ class CALService:
                     priority="medium",
                     title="Special Day Tomorrow",
                     message=f"Don't forget to send warm wishes tomorrow for: {content}.",
-                    action_prompt=f"Remind me to reach out for {content} tomorrow."
+                    action_prompt=f"Remind me to reach out for {content} tomorrow.",
+                    scheduled_for=scheduled_for
+                )
+
+            # Generic Reminder / Task with valid event_date
+            else:
+                key = f"moment-reminder-{ev['id']}"
+                save_or_update_moment(
+                    moment_key=key,
+                    moment_type="reminder",
+                    priority="high",
+                    title="⏰ KIKO Reminder",
+                    message=content,
+                    action_prompt="Got it, KIKO!",
+                    scheduled_for=scheduled_for
                 )
 
         # 2. Evaluate Emotional Open Loops from PIE Memories

@@ -76,6 +76,13 @@ def init_db():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_memories_event_date ON memories(event_date);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_moments_status ON companion_moments(status);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_history_moment ON notification_history(moment_id);")
+
+        # Safe migration for scheduled_for column if table existed prior to column addition
+        try:
+            cursor.execute("ALTER TABLE companion_moments ADD COLUMN scheduled_for TEXT;")
+        except sqlite3.OperationalError:
+            pass
+
         conn.commit()
 
 

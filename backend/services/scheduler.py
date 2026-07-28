@@ -38,7 +38,7 @@ class NotificationScheduler:
             status = moment.get('status')
             scheduled_for = moment.get('scheduled_for')
 
-            if status in ('ACTIVE', 'DELIVERED'):
+            if status == 'ACTIVE':
                 is_due = True
                 if scheduled_for:
                     try:
