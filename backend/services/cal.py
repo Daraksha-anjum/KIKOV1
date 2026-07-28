@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta
 from typing import List, Dict, Any
 from services.pie_db import get_timeline_memories, get_active_memories, save_or_update_moment, get_active_companion_moments
+from services.pie import get_local_now
 
 
 class CALService:
@@ -14,7 +15,7 @@ class CALService:
         """
         Evaluates timeline events and emotional open loops to generate Companion Moments.
         """
-        today = datetime.now().date()
+        today = get_local_now().date()
         today_str = today.isoformat()
         tomorrow_str = (today + timedelta(days=1)).isoformat()
 

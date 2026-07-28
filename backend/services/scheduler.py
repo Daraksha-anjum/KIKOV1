@@ -7,6 +7,9 @@ from services.firebase_admin import FirebaseAdminService
 from services.pie_db import update_moment_status, record_notification_delivery, get_pending_moments_count, get_last_delivery_info
 
 
+from services.pie import get_local_now
+
+
 class NotificationScheduler:
     """
     Automatic Background Notification Scheduler.
@@ -42,8 +45,9 @@ class NotificationScheduler:
                 is_due = True
                 if scheduled_for:
                     try:
-                        sched_dt = datetime.fromisoformat(scheduled_for)
-                        if sched_dt > datetime.now():
+                        sched_dt = datetime.fromisoformat(scheduled_for).replace(tzinfo=None)
+                        now_local = get_local_now().replace(tzinfo=None)
+                        if sched_dt > now_local:
                             is_due = False
                     except ValueError:
                         pass

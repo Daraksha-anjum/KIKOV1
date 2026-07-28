@@ -1,8 +1,23 @@
 import json
+import os
 import re
 from datetime import datetime, timedelta
 from typing import List, Dict, Any, Optional
 from services.pie_db import save_memory, get_active_memories, get_timeline_memories, mark_memory_recalled
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    from backports.zoneinfo import ZoneInfo
+
+
+def get_local_now() -> datetime:
+    """Returns datetime aware of user local timezone (default Asia/Kolkata)."""
+    user_tz = os.getenv("USER_TIMEZONE", os.getenv("APP_TIMEZONE", "Asia/Kolkata"))
+    try:
+        return datetime.now(ZoneInfo(user_tz))
+    except Exception:
+        return datetime.now()
 
 
 class PIEService:
@@ -71,7 +86,7 @@ class PIEService:
             importance_level = "HIGH"
             importance_score = 8
             if not event_date:
-                event_date = (datetime.now() + timedelta(days=1)).date().isoformat()
+                event_date = (get_local_now() + timedelta(days=1)).date().isoformat()
 
         elif "birthday" in msg_lower or "anniversary" in msg_lower:
             category = "Relationship"
@@ -110,7 +125,7 @@ class PIEService:
         Parses natural language datetime expressions into a normalized datetime object.
         Supports: "in X minutes", "in X hours", "tomorrow", "tomorrow 8 AM", "today 6 PM", "after lunch", "this evening".
         """
-        now = datetime.now()
+        now = get_local_now()
 
         # 1. "in X minutes" / "in X min"
         min_match = re.search(r'in\s+(\d+)\s*(?:minutes?|mins?)', text)
@@ -151,7 +166,7 @@ class PIEService:
 
     def get_grouped_timeline(self) -> Dict[str, List[Dict[str, Any]]]:
         raw_events = get_timeline_memories()
-        today = datetime.now().date()
+        today = get_local_now().date()
         tomorrow = today + timedelta(days=1)
         end_of_week = today + timedelta(days=7)
 
