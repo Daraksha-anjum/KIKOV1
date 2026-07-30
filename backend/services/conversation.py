@@ -24,13 +24,15 @@ class ConversationService:
         
         # Strictly check if user is asking for a timed reminder
         is_reminder_request = any(kw in msg_lower for kw in ["remind", "ping me", "set reminder", "set a reminder"])
-        
+        print(f"[TRACE 2 - REMINDER INTENT CHECK] Message '{message}' -> is_reminder_request: {is_reminder_request}", flush=True)
+
         new_memory = None
         scheduled_info = None
 
         # Pre-process extraction ONLY for explicit reminder requests
         if is_reminder_request:
             try:
+                print(f"[TRACE 2 - PRE-EXTRACTION TRIGGERED] Executing extract_and_store_memory for message: '{message}'", flush=True)
                 new_memory = self.pie.extract_and_store_memory(message, "")
                 if new_memory and new_memory.get('event_date'):
                     self.cal.evaluate_companion_moments()
@@ -39,8 +41,9 @@ class ConversationService:
                         "date": new_memory.get('event_date'),
                         "content": new_memory.get('content')
                     }
+                    print(f"[TRACE 2 - SCHEDULED INFO READY] Scheduled Info: {scheduled_info}", flush=True)
             except Exception as e:
-                print(f"[PIEService Warning] Reminder pre-extraction failed: {e}")
+                print(f"[PIEService Warning] Reminder pre-extraction failed: {e}", flush=True)
 
         # Step 1: PIE Memory Retrieval
         recalled_context = self.pie.retrieve_relevant_memories(message)

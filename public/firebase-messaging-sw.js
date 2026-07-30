@@ -21,15 +21,17 @@ self.addEventListener('fetch', (event) => {
 
 // Push Event Listener
 self.addEventListener('push', (event) => {
-  console.log('[firebase-messaging-sw.js] Push event received:', event);
+  console.log('[TRACE SW 1 - PUSH RECEIVED] Web Push event payload received by Service Worker:', event);
 
   let data = { title: '💜 KIKO', body: "Hi Daraksha! I'm finally able to stay connected with you. 😊" };
 
   if (event.data) {
     try {
       data = event.data.json();
+      console.log('[TRACE SW 1 - PARSED JSON PAYLOAD]', data);
     } catch (e) {
       data.body = event.data.text();
+      console.log('[TRACE SW 1 - PARSED TEXT PAYLOAD]', data.body);
     }
   }
 
@@ -40,6 +42,7 @@ self.addEventListener('push', (event) => {
     badge: '/icon-192.png',
   };
 
+  console.log('[TRACE SW 2 - SHOW NOTIFICATION] Executing self.registration.showNotification():', title, options);
   event.waitUntil(self.registration.showNotification(title, options));
 });
 

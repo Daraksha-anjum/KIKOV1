@@ -98,6 +98,10 @@ class FirebaseAdminService:
         Delivers real FCM push notification using Firebase Admin SDK.
         Returns actual Firebase response Message ID or exact FCM error message.
         """
+        if not FIREBASE_ADMIN_INSTALLED:
+            print("[FirebaseAdminService Error] Cannot send FCM notification: firebase_admin package is not installed.", flush=True)
+            return {"success": False, "error": "firebase_admin package is not installed"}
+
         # Ensure latest credential check
         if not self._initialized_with_credentials:
             self._init_sdk()

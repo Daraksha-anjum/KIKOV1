@@ -105,6 +105,7 @@ class PIEService:
 
         if category or parsed_dt:
             category = category or "Reminder"
+            print(f"[TRACE 3 - REMINDER EXTRACTED] Category: {category}, Date: {event_date}, Time: {event_time}, Content: '{user_message.strip()}'", flush=True)
             saved = save_memory(
                 category=category,
                 content=user_message.strip(),

@@ -116,7 +116,9 @@ def save_memory(
         ))
         conn.commit()
 
-    return get_memory_by_id(memory_id)
+    saved_row = get_memory_by_id(memory_id)
+    print(f"[TRACE 4 - MEMORY STORED] Memory ID: {memory_id}, Category: {category}, Date: {event_date}, Time: {event_time}", flush=True)
+    return saved_row
 
 
 def get_memory_by_id(memory_id: str) -> Optional[Dict[str, Any]]:
@@ -188,7 +190,10 @@ def save_or_update_moment(
         conn.commit()
 
         row = cursor.execute("SELECT * FROM companion_moments WHERE id = ?", (moment_id,)).fetchone()
-        return dict(row) if row else None
+        result = dict(row) if row else None
+        title_safe = title.encode('ascii', 'replace').decode('ascii')
+        print(f"[TRACE 5 - MOMENT STORED] Moment ID: {moment_id}, Key: {moment_key}, Title: '{title_safe}', Scheduled For: {scheduled_for}, Status: ACTIVE", flush=True)
+        return result
 
 
 def update_moment_status(moment_id: str, new_status: str):
