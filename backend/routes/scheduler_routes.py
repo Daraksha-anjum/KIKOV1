@@ -36,3 +36,28 @@ async def force_scheduler_check():
     """
     result = scheduler_instance.evaluate_and_deliver_due_moments()
     return {"message": "Force notification check completed", "result": result}
+
+
+@router.get("/debug/db-inspect")
+async def inspect_production_db():
+    """
+    Temporary debug endpoint exposing production SQLite database tables running on Render.
+    Exposes: user_devices, memories, companion_moments, notification_history.
+    """
+    from services.pie_db import get_db_connection
+    with get_db_connection() as conn:
+        conn.row_factory = lambda cursor, row: {col[0]: row[idx] for idx, col in enumerate(cursor.description)}
+        cursor = conn.cursor()
+
+        memories = cursor.execute("SELECT * FROM memories ORDER BY created_at DESC LIMIT 10").fetchall()
+        moments = cursor.execute("SELECT * FROM companion_moments ORDER BY created_at DESC LIMIT 10").fetchall()
+        devices = cursor.execute("SELECT * FROM user_devices ORDER BY created_at DESC LIMIT 10").fetchall()
+        history = cursor.execute("SELECT * FROM notification_history ORDER BY sent_at DESC LIMIT 10").fetchall()
+
+        return {
+            "environment": "Render Production Instance",
+            "user_devices": devices,
+            "memories": memories,
+            "companion_moments": moments,
+            "notification_history": history,
+        }
