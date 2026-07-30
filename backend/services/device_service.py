@@ -80,3 +80,11 @@ class DeviceService:
             cursor = conn.cursor()
             rows = cursor.execute("SELECT device_token FROM user_devices WHERE user_id = ?", (user_id,)).fetchall()
             return [r['device_token'] for r in rows]
+
+    def remove_invalid_token(self, device_token: str):
+        self.init_db()
+        with get_db_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM user_devices WHERE device_token = ?", (device_token,))
+            conn.commit()
+            print(f"[DeviceService] Pruned invalid device token: {device_token[:15]}...")

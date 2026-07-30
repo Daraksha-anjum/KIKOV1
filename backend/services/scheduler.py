@@ -65,6 +65,7 @@ class NotificationScheduler:
                         "deep_link": f"/chat?moment={moment_id}"
                     }
 
+                    moment_delivered_successfully = False
                     if device_tokens:
                         for token in device_tokens:
                             fcm_result = self.firebase_admin.send_fcm_notification(
@@ -76,6 +77,7 @@ class NotificationScheduler:
 
                             if fcm_result.get('success'):
                                 delivered_count += 1
+                                moment_delivered_successfully = True
                                 record_notification_delivery(moment_id, token, "DELIVERED")
                                 delivery_results.append({
                                     "moment_id": moment_id,
@@ -84,17 +86,27 @@ class NotificationScheduler:
                                     "status": "DELIVERED"
                                 })
                             else:
+                                err_msg = fcm_result.get('error', '')
                                 record_notification_delivery(moment_id, token, "FAILED")
                                 delivery_results.append({
                                     "moment_id": moment_id,
                                     "device_token": token[:15] + "...",
-                                    "error": fcm_result.get('error'),
+                                    "error": err_msg,
                                     "status": "FAILED"
                                 })
+                                # Prune expired or invalid registration tokens automatically
+                                if "not a valid FCM registration token" in err_msg or "UNREGISTERED" in err_msg:
+                                    self.device_service.remove_invalid_token(token)
                     else:
-                        print(f"[NotificationScheduler] Due moment '{moment['title']}' ready but no device tokens registered yet.")
+                        title_safe = moment['title'].encode('ascii', 'replace').decode('ascii')
+                        print(f"[NotificationScheduler] Due moment '{title_safe}' ready but no active device tokens registered yet.")
 
-                    update_moment_status(moment_id, 'DELIVERED')
+                    # Mark status DELIVERED ONLY IF push notification was successfully sent to at least one device
+                    if moment_delivered_successfully:
+                        update_moment_status(moment_id, 'DELIVERED')
+                    else:
+                        title_safe = moment['title'].encode('ascii', 'replace').decode('ascii')
+                        print(f"[NotificationScheduler] Due moment '{title_safe}' retained in ACTIVE state (delivery pending valid device registration/send success).")
 
         return {
             "status": "success",

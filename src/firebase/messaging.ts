@@ -31,7 +31,9 @@ export const registerServiceWorker = async (): Promise<ServiceWorkerRegistration
     const registration = await navigator.serviceWorker.register('/firebase-messaging-sw.js', {
       scope: '/',
     });
-    console.log('[FCM Bootstrap] Service Worker registered successfully with scope:', registration.scope);
+    // Guarantee Service Worker is fully active and ready before fetching FCM token
+    await navigator.serviceWorker.ready;
+    console.log('[FCM Bootstrap] Service Worker registered & active with scope:', registration.scope);
     return registration;
   } catch (error) {
     console.error('[FCM Bootstrap Error] Service Worker registration failed:', error);
@@ -41,17 +43,20 @@ export const registerServiceWorker = async (): Promise<ServiceWorkerRegistration
 
 export const registerDeviceTokenWithBackend = async (token: string) => {
   try {
+    const cleanToken = token.trim();
+    console.log('[FCM Backend Registration] Sending token to backend:', cleanToken.substring(0, 20) + '...');
     const response = await fetch(`${API_BASE_URL}/device/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        device_token: token,
+        device_token: cleanToken,
         platform: 'web',
         app_version: '1.0.0',
       }),
     });
     if (response.ok) {
-      console.log('[FCM Backend Registration SUCCESS] Real token registered with backend.');
+      const data = await response.json();
+      console.log('[FCM Backend Registration SUCCESS] Token stored in production DB:', data);
     } else {
       console.warn('[FCM Backend Registration Error] Server responded with status:', response.status);
     }
@@ -72,11 +77,9 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
   if (!('Notification' in window)) {
     state.permissionStatus = 'unsupported';
     state.error = 'Browser does not support notifications.';
-    alert('Notifications are not supported in this browser window.');
     return state;
   }
 
-  // Always attempt to request permission on explicit tap
   try {
     const permission = await Notification.requestPermission();
     state.permissionStatus = permission;
@@ -87,15 +90,7 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
   }
 
   if (state.permissionStatus !== 'granted') {
-    if (state.permissionStatus === 'denied') {
-      alert(
-        "Notifications are currently blocked by your browser settings.\n\n" +
-        "To enable notifications on Chrome:\n" +
-        "1. Tap the Tune / Lock icon (🔒 or ⚙️) next to the URL in the address bar.\n" +
-        "2. Tap 'Permissions' or 'Site Settings'.\n" +
-        "3. Change Notifications to 'Allow'."
-      );
-    }
+    console.warn('[FCM Bootstrap] Notification permission is not granted:', state.permissionStatus);
     return state;
   }
 
@@ -109,12 +104,15 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
       return state;
     }
 
-    const vapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+    const rawVapidKey = import.meta.env.VITE_FIREBASE_VAPID_KEY || '';
+    const vapidKey = rawVapidKey.trim();
     if (!vapidKey) {
-      state.error = 'VITE_FIREBASE_VAPID_KEY is missing in .env';
+      state.error = 'VITE_FIREBASE_VAPID_KEY is missing or empty';
+      console.error('[FCM Token Error]', state.error);
       return state;
     }
 
+    console.log('[FCM Bootstrap] Fetching FCM token from Google FCM servers with VAPID Key length:', vapidKey.length);
     const token = await getToken(messaging, {
       vapidKey,
       serviceWorkerRegistration: swReg || undefined,
@@ -122,10 +120,10 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
 
     if (token) {
       state.fcmToken = token;
-      console.log(`[FCM Bootstrap SUCCESS] Token: ${token.substring(0, 15)}... | Length: ${token.length}`);
+      console.log(`[FCM Bootstrap SUCCESS] Token generated: ${token.substring(0, 20)}...`);
       localStorage.setItem('kiko_fcm_token', token);
 
-      // Immediately register real FCM token with backend
+      // Immediately register real FCM token with backend production database
       await registerDeviceTokenWithBackend(token);
 
       onMessage(messaging, (payload) => {
@@ -137,7 +135,6 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
   } catch (err: any) {
     console.error('[FCM Token Exception]:', err);
     state.error = err.message || 'Error fetching FCM token.';
-    alert(`FCM Token Error: ${err.message || 'Could not fetch notification token.'}`);
   }
 
   return state;
