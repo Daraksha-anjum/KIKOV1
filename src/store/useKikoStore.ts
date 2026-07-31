@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ActiveTab, Chat, CompanionStatusState, FocusMode, LifeEvent, Message, UserProfile } from '../types';
 import { generateChatTitle, INITIAL_MOCK_CHATS, INITIAL_MOCK_EVENTS } from '../utils/companionUtils';
-import { API_BASE_URL } from '../utils/config';
+import { API_BASE_URL, getAuthHeaders } from '../utils/config';
 
 interface KikoState {
   // Splash & Layout
@@ -55,7 +55,7 @@ export const useKikoStore = create<KikoState>((set, get) => ({
   timelineEvents: { Today: [], Tomorrow: [], 'This Week': [], Upcoming: [] },
 
   chats: INITIAL_MOCK_CHATS,
-  activeChatId: null, // null means Empty State of Companion Screen!
+  activeChatId: null,
   isTyping: false,
 
   user: {
@@ -76,7 +76,9 @@ export const useKikoStore = create<KikoState>((set, get) => ({
 
   fetchTimeline: async () => {
     try {
-      const response = await fetch(`${API_BASE_URL}/timeline`);
+      const response = await fetch(`${API_BASE_URL}/timeline`, {
+        headers: getAuthHeaders(),
+      });
       if (response.ok) {
         const data = await response.json();
         set({
@@ -93,7 +95,7 @@ export const useKikoStore = create<KikoState>((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/timeline`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify(eventData),
       });
       if (response.ok) {
@@ -108,7 +110,7 @@ export const useKikoStore = create<KikoState>((set, get) => ({
     try {
       await fetch(`${API_BASE_URL}/timeline/moment/action`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ moment_id: momentId, action }),
       });
 
@@ -128,7 +130,6 @@ export const useKikoStore = create<KikoState>((set, get) => ({
     const moment = companionFeed.find((m) => m.id === momentId);
     const prompt = moment?.action_prompt || moment?.message || "Hey KIKO, let's talk about what's on my mind today.";
 
-    // Mark moment interacted
     get().handleMomentAction(momentId, 'interact');
     set({ activeTab: 'chat', isTimelineOpen: false });
     get().sendMessage(prompt);
@@ -191,9 +192,7 @@ export const useKikoStore = create<KikoState>((set, get) => ({
     try {
       const response = await fetch(`${API_BASE_URL}/chat`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: getAuthHeaders(),
         body: JSON.stringify({ message: trimmed }),
       });
 

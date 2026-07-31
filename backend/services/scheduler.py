@@ -10,6 +10,9 @@ from services.pie_db import update_moment_status, record_notification_delivery, 
 from services.pie import get_local_now
 
 
+from services.notification_formatter import format_companion_notification
+
+
 class NotificationScheduler:
     """
     Automatic Background Notification Scheduler.
@@ -32,9 +35,8 @@ class NotificationScheduler:
         self.last_check_time = now_iso
 
         active_moments = self.cal_service.evaluate_companion_moments()
-        device_tokens = self.device_service.get_active_device_tokens()
 
-        print(f"[TRACE 6 - SCHEDULER HEARTBEAT @ {now_iso}] Evaluated {len(active_moments)} active moments. Active Device Tokens Count: {len(device_tokens)}", flush=True)
+        print(f"[TRACE 6 - SCHEDULER HEARTBEAT @ {now_iso}] Evaluated {len(active_moments)} active moments across all users.", flush=True)
 
         delivered_count = 0
         delivery_results = []
@@ -42,6 +44,7 @@ class NotificationScheduler:
         for moment in active_moments:
             status = moment.get('status')
             scheduled_for = moment.get('scheduled_for')
+            moment_user_id = moment.get('user_id', 'default_user')
 
             if status == 'ACTIVE':
                 is_due = True
@@ -56,12 +59,12 @@ class NotificationScheduler:
 
                 if is_due:
                     moment_id = moment['id']
-                    title = "💜 KIKO"
-                    body = moment.get('message', 'Your companion is right here with you.')
+                    title, body = format_companion_notification(moment)
                     action_prompt = moment.get('action_prompt', '')
+                    device_tokens = self.device_service.get_active_device_tokens(moment_user_id)
 
-                    title_safe = moment['title'].encode('ascii', 'replace').decode('ascii')
-                    print(f"[TRACE 7 - DUE MOMENT SELECTED] Moment ID: {moment_id}, Title: '{title_safe}', Scheduled For: {scheduled_for}, Status: {status}", flush=True)
+                    title_safe = title.encode('ascii', 'replace').decode('ascii')
+                    print(f"[TRACE 7 - DUE MOMENT SELECTED] Moment ID: {moment_id}, User: {moment_user_id}, Title: '{title_safe}', Body: '{body}', Scheduled For: {scheduled_for}, Status: {status}", flush=True)
 
                     payload_data = {
                         "moment_id": moment_id,
@@ -73,11 +76,11 @@ class NotificationScheduler:
                     moment_delivered_successfully = False
                     if device_tokens:
                         masked_tokens = [t[:15] + "..." for t in device_tokens]
-                        print(f"[TRACE 8 - DEVICE TOKENS LOADED] Total Tokens: {len(device_tokens)}, Tokens: {masked_tokens}", flush=True)
+                        print(f"[TRACE 8 - DEVICE TOKENS LOADED] User: {moment_user_id}, Total Tokens: {len(device_tokens)}, Tokens: {masked_tokens}", flush=True)
                         for token in device_tokens:
                             title_log = title.encode('ascii', 'replace').decode('ascii')
                             body_log = body.encode('ascii', 'replace').decode('ascii')
-                            print(f"[TRACE 9 - FCM SEND ATTEMPT] Moment ID: {moment_id}, Token: {token[:15]}..., Title: '{title_log}', Body: '{body_log[:30]}...'", flush=True)
+                            print(f"[TRACE 9 - FCM SEND ATTEMPT] Moment ID: {moment_id}, User: {moment_user_id}, Token: {token[:15]}..., Title: '{title_log}', Body: '{body_log[:30]}...'", flush=True)
                             fcm_result = self.firebase_admin.send_fcm_notification(
                                 device_token=token,
                                 title=title,
@@ -89,20 +92,22 @@ class NotificationScheduler:
                             if fcm_result.get('success'):
                                 delivered_count += 1
                                 moment_delivered_successfully = True
-                                record_notification_delivery(moment_id, token, "DELIVERED")
-                                print(f"[TRACE 11 - HISTORY INSERTED] Recorded status DELIVERED for moment {moment_id}", flush=True)
+                                record_notification_delivery(moment_id, token, "DELIVERED", user_id=moment_user_id)
+                                print(f"[TRACE 11 - HISTORY INSERTED] Recorded status DELIVERED for moment {moment_id} (User: {moment_user_id})", flush=True)
                                 delivery_results.append({
                                     "moment_id": moment_id,
+                                    "user_id": moment_user_id,
                                     "device_token": token[:15] + "...",
                                     "message_id": fcm_result.get('message_id'),
                                     "status": "DELIVERED"
                                 })
                             else:
                                 err_msg = fcm_result.get('error', '')
-                                record_notification_delivery(moment_id, token, "FAILED")
-                                print(f"[TRACE 11 - HISTORY INSERTED] Recorded status FAILED for moment {moment_id}", flush=True)
+                                record_notification_delivery(moment_id, token, "FAILED", user_id=moment_user_id)
+                                print(f"[TRACE 11 - HISTORY INSERTED] Recorded status FAILED for moment {moment_id} (User: {moment_user_id})", flush=True)
                                 delivery_results.append({
                                     "moment_id": moment_id,
+                                    "user_id": moment_user_id,
                                     "device_token": token[:15] + "...",
                                     "error": err_msg,
                                     "status": "FAILED"
@@ -112,7 +117,7 @@ class NotificationScheduler:
                                     self.device_service.remove_invalid_token(token)
                     else:
                         title_safe = moment['title'].encode('ascii', 'replace').decode('ascii')
-                        print(f"[TRACE 8 - NO DEVICE TOKENS] Due moment '{title_safe}' ready but no active device tokens registered yet in user_devices.", flush=True)
+                        print(f"[TRACE 8 - NO DEVICE TOKENS] Due moment '{title_safe}' for user '{moment_user_id}' ready but no active device tokens registered.", flush=True)
 
                     # Mark status DELIVERED ONLY IF push notification was successfully sent to at least one device
                     if moment_delivered_successfully:

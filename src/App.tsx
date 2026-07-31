@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar as CalendarIcon, Check, BellRing } from 'lucide-react';
+import { Calendar as CalendarIcon, Check, BellRing, LogOut, User as UserIcon } from 'lucide-react';
 import { useKikoStore } from './store/useKikoStore';
 import { SplashScreen } from './components/SplashScreen';
 import { StatusIndicator } from './components/StatusIndicator';
@@ -11,9 +11,11 @@ import { LifeScreen } from './features/life/LifeScreen';
 import { ProfileScreen } from './features/profile/ProfileScreen';
 import { SettingsScreen } from './features/settings/SettingsScreen';
 import { bootstrapNotifications, requestNotificationPermissionAndToken } from './firebase/messaging';
+import { useAuth } from './hooks/useAuth';
 
 export function App() {
   const { isSplashVisible, activeTab, toggleTimeline } = useKikoStore();
+  const { userProfile, logout } = useAuth();
   const [notiPermission, setNotiPermission] = useState<NotificationPermission | 'unsupported'>('default');
   const [enablingNoti, setEnablingNoti] = useState(false);
   const [notiSuccess, setNotiSuccess] = useState(false);
@@ -68,9 +70,17 @@ export function App() {
                 </span>
               </div>
 
-              {/* Status Indicator, Notification Trigger & Timeline Button */}
+              {/* Status Indicator, User Profile, Notifications & Timeline */}
               <div className="flex items-center gap-2.5">
                 <StatusIndicator />
+
+                {/* User Profile Badge */}
+                {userProfile && (
+                  <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-900/80 border border-slate-800/80 text-xs text-slate-300">
+                    <UserIcon size={13} className="text-purple-400" />
+                    <span className="font-medium">{userProfile.displayName || userProfile.email?.split('@')[0]}</span>
+                  </div>
+                )}
 
                 {/* ALWAYS-VISIBLE NOTIFICATION TRIGGER BUTTON */}
                 <motion.button
@@ -105,6 +115,17 @@ export function App() {
                 >
                   <CalendarIcon size={16} />
                   <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-purple-400 animate-pulse" />
+                </motion.button>
+
+                {/* Logout Button */}
+                <motion.button
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={logout}
+                  className="p-2 rounded-full bg-slate-900/90 border border-slate-800/80 text-slate-400 hover:text-red-400 hover:border-red-500/40 transition-all duration-300"
+                  title="Sign Out"
+                >
+                  <LogOut size={16} />
                 </motion.button>
               </div>
             </header>

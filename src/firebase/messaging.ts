@@ -1,7 +1,7 @@
 import { getMessaging, getToken, isSupported, onMessage } from 'firebase/messaging';
 import type { Messaging } from 'firebase/messaging';
 import { app } from './firebase';
-import { API_BASE_URL } from '../utils/config';
+import { API_BASE_URL, getAuthHeaders } from '../utils/config';
 
 export interface NotificationDiagnosticsState {
   firebaseInitialized: boolean;
@@ -41,17 +41,18 @@ export const registerServiceWorker = async (): Promise<ServiceWorkerRegistration
   }
 };
 
-export const registerDeviceTokenWithBackend = async (token: string) => {
+export const registerDeviceTokenWithBackend = async (token: string, userId?: string) => {
   try {
     const cleanToken = token.trim();
-    console.log('[FCM Backend Registration] Sending token to backend:', cleanToken.substring(0, 20) + '...');
+    console.log('[FCM Backend Registration] Sending token to backend for user:', userId || 'current user', cleanToken.substring(0, 20) + '...');
     const response = await fetch(`${API_BASE_URL}/device/register`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
         device_token: cleanToken,
         platform: 'web',
         app_version: '1.0.0',
+        ...(userId ? { user_id: userId } : {}),
       }),
     });
     if (response.ok) {

@@ -58,8 +58,8 @@ class DeviceService:
 
             if existing:
                 cursor.execute(
-                    "UPDATE user_devices SET platform = ?, app_version = ?, updated_at = ? WHERE device_token = ?",
-                    (platform, app_version, now, device_token)
+                    "UPDATE user_devices SET user_id = ?, platform = ?, app_version = ?, updated_at = ? WHERE device_token = ?",
+                    (user_id, platform, app_version, now, device_token)
                 )
                 conn.commit()
                 return dict(cursor.execute("SELECT * FROM user_devices WHERE device_token = ?", (device_token,)).fetchone())

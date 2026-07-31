@@ -22,12 +22,12 @@ def get_local_now() -> datetime:
 
 class PIEService:
 
-    def retrieve_relevant_memories(self, user_message: str) -> str:
+    def retrieve_relevant_memories(self, user_message: str, user_id: str = "default_user") -> str:
         """
         Retrieves top relevant active memories for the user's current message,
         increments recall metrics, and formats context for system prompt injection.
         """
-        active_memories = get_active_memories()
+        active_memories = get_active_memories(user_id=user_id)
         if not active_memories:
             return ""
 
@@ -61,7 +61,13 @@ class PIEService:
 
         return "--- RECALLED PERSONAL CONTEXT ---\n" + "\n".join(lines)
 
-    def extract_and_store_memory(self, user_message: str, kiko_reply: str, llm_client=None) -> Optional[Dict[str, Any]]:
+    def extract_and_store_memory(
+        self,
+        user_message: str,
+        kiko_reply: str,
+        llm_client=None,
+        user_id: str = "default_user"
+    ) -> Optional[Dict[str, Any]]:
         """
         Analyzes conversation for memorable personal facts, preferences, goals, or life events.
         """
@@ -105,7 +111,7 @@ class PIEService:
 
         if category or parsed_dt:
             category = category or "Reminder"
-            print(f"[TRACE 3 - REMINDER EXTRACTED] Category: {category}, Date: {event_date}, Time: {event_time}, Content: '{user_message.strip()}'", flush=True)
+            print(f"[TRACE 3 - REMINDER EXTRACTED] User: {user_id}, Category: {category}, Date: {event_date}, Time: {event_time}, Content: '{user_message.strip()}'", flush=True)
             saved = save_memory(
                 category=category,
                 content=user_message.strip(),
@@ -116,6 +122,7 @@ class PIEService:
                 state="ACTIVE",
                 event_date=event_date,
                 event_time=event_time,
+                user_id=user_id
             )
             return saved
 
@@ -165,8 +172,8 @@ class PIEService:
 
         return None
 
-    def get_grouped_timeline(self) -> Dict[str, List[Dict[str, Any]]]:
-        raw_events = get_timeline_memories()
+    def get_grouped_timeline(self, user_id: str = "default_user") -> Dict[str, List[Dict[str, Any]]]:
+        raw_events = get_timeline_memories(user_id=user_id)
         today = get_local_now().date()
         tomorrow = today + timedelta(days=1)
         end_of_week = today + timedelta(days=7)
