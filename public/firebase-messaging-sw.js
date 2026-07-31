@@ -23,23 +23,32 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   console.log('[TRACE SW 1 - PUSH RECEIVED] Web Push event payload received by Service Worker:', event);
 
-  let data = { title: '💜 KIKO', body: "Hi Daraksha! I'm finally able to stay connected with you. 😊" };
+  let title = '💜 KIKO Reminder';
+  let body = 'Your companion is ready to stay connected.';
+  let icon = '/icon-192.png';
+  let payloadData = {};
 
   if (event.data) {
     try {
-      data = event.data.json();
-      console.log('[TRACE SW 1 - PARSED JSON PAYLOAD]', data);
+      const payload = event.data.json();
+      console.log('[TRACE SW 1 - PARSED JSON PAYLOAD]', payload);
+
+      // Support FCM notification object, data object, or root object
+      title = payload.notification?.title || payload.data?.title || payload.title || title;
+      body = payload.notification?.body || payload.data?.body || payload.body || body;
+      icon = payload.notification?.icon || payload.data?.icon || icon;
+      payloadData = payload.data || {};
     } catch (e) {
-      data.body = event.data.text();
-      console.log('[TRACE SW 1 - PARSED TEXT PAYLOAD]', data.body);
+      console.log('[TRACE SW 1 - PARSED TEXT PAYLOAD]', event.data.text());
+      body = event.data.text();
     }
   }
 
-  const title = data.title || '💜 KIKO';
   const options = {
-    body: data.body || "Your companion is ready to stay connected.",
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    body: body,
+    icon: icon,
+    badge: icon,
+    data: payloadData,
   };
 
   console.log('[TRACE SW 2 - SHOW NOTIFICATION] Executing self.registration.showNotification():', title, options);

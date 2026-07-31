@@ -106,7 +106,13 @@ class FirebaseAdminService:
         if not self._initialized_with_credentials:
             self._init_sdk()
 
-        data_payload = data or {}
+        data_payload = dict(data) if data else {}
+        data_payload["title"] = str(title)
+        data_payload["body"] = str(body)
+
+        title_log = title.encode('ascii', 'replace').decode('ascii')
+        body_log = body.encode('ascii', 'replace').decode('ascii')
+        print(f"[STAGE 1 - FCM BACKEND PAYLOAD] Token: {device_token[:15]}... | Title: '{title_log}' | Body: '{body_log}' | Data Keys: {list(data_payload.keys())}", flush=True)
 
         try:
             msg = messaging.Message(
@@ -115,7 +121,7 @@ class FirebaseAdminService:
                 token=device_token,
             )
             response = messaging.send(msg)
-            print(f"[FirebaseAdminService REAL PUSH DELIVERED] Message ID: {response}")
+            print(f"[STAGE 3 - FCM SEND SUCCESS] Message ID: {response}", flush=True)
             return {"success": True, "message_id": response}
         except Exception as err:
             error_msg = str(err)
