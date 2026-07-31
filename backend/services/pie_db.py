@@ -224,14 +224,19 @@ def update_moment_status(moment_id: str, new_status: str):
         conn.commit()
 
 
-def get_active_companion_moments(user_id: str = "default_user") -> List[Dict[str, Any]]:
+def get_active_companion_moments(user_id: Optional[str] = None) -> List[Dict[str, Any]]:
     init_db()
     with get_db_connection() as conn:
         cursor = conn.cursor()
-        rows = cursor.execute(
-            "SELECT * FROM companion_moments WHERE user_id = ? AND status IN ('ACTIVE', 'DELIVERED') ORDER BY created_at DESC",
-            (user_id,)
-        ).fetchall()
+        if user_id:
+            rows = cursor.execute(
+                "SELECT * FROM companion_moments WHERE user_id = ? AND status IN ('ACTIVE', 'DELIVERED') ORDER BY created_at DESC",
+                (user_id,)
+            ).fetchall()
+        else:
+            rows = cursor.execute(
+                "SELECT * FROM companion_moments WHERE status IN ('ACTIVE', 'DELIVERED') ORDER BY created_at DESC"
+            ).fetchall()
         return [dict(r) for r in rows]
 
 

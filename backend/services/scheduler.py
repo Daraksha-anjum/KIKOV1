@@ -28,12 +28,14 @@ class NotificationScheduler:
         """
         Evaluates active due Companion Moments and delivers push notifications to registered devices.
         """
-        now_iso = datetime.utcnow().isoformat()
+        now_utc = datetime.utcnow()
+        now_local = get_local_now().replace(tzinfo=None)
+        now_iso = now_utc.isoformat()
         self.last_check_time = now_iso
 
         active_moments = self.cal_service.evaluate_companion_moments()
 
-        print(f"[TRACE 6 - SCHEDULER HEARTBEAT @ {now_iso}] Evaluated {len(active_moments)} active moments across all users.", flush=True)
+        print(f"[TRACE 6 - SCHEDULER HEARTBEAT] Local Time: {now_local.isoformat()} | UTC Time: {now_utc.isoformat()} | SQL: SELECT * FROM companion_moments WHERE status IN ('ACTIVE', 'DELIVERED') | Total Rows Returned: {len(active_moments)}", flush=True)
 
         delivered_count = 0
         delivery_results = []
@@ -47,7 +49,6 @@ class NotificationScheduler:
             if status == 'ACTIVE':
                 is_due = True
                 sched_dt = None
-                now_local = get_local_now().replace(tzinfo=None)
 
                 if scheduled_for:
                     try:
@@ -85,7 +86,8 @@ class NotificationScheduler:
                     action_prompt = moment.get('action_prompt', '')
 
                     title_safe = title.encode('ascii', 'replace').decode('ascii')
-                    print(f"[TRACE 7 - DUE MOMENT SELECTED] Moment ID: {moment_id}, User: {moment_user_id}, Title: '{title_safe}', Body: '{body}', Scheduled For: {scheduled_for}, Status: {status}", flush=True)
+                    body_safe = body.encode('ascii', 'replace').decode('ascii')
+                    print(f"[TRACE 7 - DUE MOMENT SELECTED] Moment ID: {moment_id}, User: {moment_user_id}, Title: '{title_safe}', Body: '{body_safe}', Scheduled For: {scheduled_for}, Status: {status}", flush=True)
 
                     payload_data = {
                         "moment_id": moment_id,

@@ -130,6 +130,19 @@ export const requestNotificationPermissionAndToken = async (): Promise<Notificat
 
       onMessage(messaging, (payload) => {
         console.log('[FCM Foreground Message Received]:', payload);
+        const title = payload.notification?.title || '💜 KIKO Reminder';
+        const body = payload.notification?.body || 'Your scheduled reminder is ready!';
+        if ('Notification' in window && Notification.permission === 'granted') {
+          try {
+            new Notification(title, {
+              body,
+              icon: '/icon-192.png',
+              tag: payload.data?.moment_id || 'kiko-noti',
+            });
+          } catch (e) {
+            console.warn('[FCM Foreground Notification Popup Warning]:', e);
+          }
+        }
       });
     } else {
       state.error = 'No registration token available.';
