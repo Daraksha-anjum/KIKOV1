@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, MessageSquare, HeartHandshake, User, Settings, PanelLeftClose, PanelLeft } from 'lucide-react';
+import { Plus, MessageSquare, HeartHandshake, User, Settings, PanelLeftClose } from 'lucide-react';
 import { useKikoStore } from '../../store/useKikoStore';
 import { KikoLogo } from '../../components/KikoLogo';
 
@@ -19,17 +19,6 @@ export const Sidebar: React.FC = () => {
 
   return (
     <>
-      {/* Mobile Toggle Button when sidebar is closed */}
-      {!sidebarOpen && (
-        <button
-          onClick={toggleSidebar}
-          className="fixed top-4 left-4 z-40 p-2 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-400 hover:text-slate-200 transition-colors backdrop-blur-md"
-          title="Open Sidebar"
-        >
-          <PanelLeft size={20} />
-        </button>
-      )}
-
       <AnimatePresence mode="wait">
         {sidebarOpen && (
           <motion.aside

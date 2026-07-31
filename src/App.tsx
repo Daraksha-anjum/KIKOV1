@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Calendar as CalendarIcon, Check, BellRing, LogOut, User as UserIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Check, BellRing, LogOut, User as UserIcon, PanelLeft } from 'lucide-react';
 import { useKikoStore } from './store/useKikoStore';
 import { SplashScreen } from './components/SplashScreen';
 import { StatusIndicator } from './components/StatusIndicator';
@@ -14,7 +14,7 @@ import { bootstrapNotifications, requestNotificationPermissionAndToken } from '.
 import { useAuth } from './hooks/useAuth';
 
 export function App() {
-  const { isSplashVisible, activeTab, toggleTimeline } = useKikoStore();
+  const { isSplashVisible, activeTab, sidebarOpen, toggleSidebar, toggleTimeline } = useKikoStore();
   const { userProfile, logout } = useAuth();
   const [notiPermission, setNotiPermission] = useState<NotificationPermission | 'unsupported'>('default');
   const [enablingNoti, setEnablingNoti] = useState(false);
@@ -57,15 +57,32 @@ export function App() {
       {/* Main Companion Layout */}
       {!isSplashVisible && (
         <div className="flex w-full h-full relative overflow-hidden">
+          {/* Mobile Backdrop when Sidebar is open */}
+          {sidebarOpen && (
+            <div
+              onClick={toggleSidebar}
+              className="fixed inset-0 bg-black/60 backdrop-blur-xs z-25 md:hidden"
+            />
+          )}
+
           {/* Sidebar */}
           <Sidebar />
 
           {/* Main Content Viewport */}
           <div className="flex-1 flex flex-col h-full min-w-0 relative overflow-hidden bg-[#0D0F16]">
             {/* Top Navigation Bar */}
-            <header className="h-14 px-4 md:px-6 border-b border-slate-800/50 flex items-center justify-between shrink-0 bg-slate-950/40 backdrop-blur-md z-20">
+            <header className="h-14 px-3 sm:px-4 md:px-6 border-b border-slate-800/50 flex items-center justify-between shrink-0 bg-slate-950/40 backdrop-blur-md z-20">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest font-mono">
+                {!sidebarOpen && (
+                  <button
+                    onClick={toggleSidebar}
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition-colors"
+                    title="Open Navigation Menu"
+                  >
+                    <PanelLeft size={19} />
+                  </button>
+                )}
+                <span className="text-xs font-semibold text-slate-400 uppercase tracking-widest font-mono truncate">
                   {activeTab === 'chat' ? 'Companion Hub' : activeTab}
                 </span>
               </div>

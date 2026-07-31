@@ -22,9 +22,11 @@ class ConversationService:
         """
         msg_lower = message.lower().strip()
         
+        print(f"[TRACE CHAT 2 - CONVERSATION ENGINE] Starting process_user_message for User ID: '{user_id}' | Message: '{message}'", flush=True)
+
         # Strictly check if user is asking for a timed reminder
         is_reminder_request = any(kw in msg_lower for kw in ["remind", "ping me", "set reminder", "set a reminder"])
-        print(f"[TRACE 2 - REMINDER INTENT CHECK] User: {user_id}, Message '{message}' -> is_reminder_request: {is_reminder_request}", flush=True)
+        print(f"[TRACE CHAT INTENT CHECK] User: '{user_id}' | is_reminder_request: {is_reminder_request}", flush=True)
 
         new_memory = None
         scheduled_info = None
@@ -32,7 +34,7 @@ class ConversationService:
         # Pre-process extraction ONLY for explicit reminder requests
         if is_reminder_request:
             try:
-                print(f"[TRACE 2 - PRE-EXTRACTION TRIGGERED] Executing extract_and_store_memory for User: {user_id}, Message: '{message}'", flush=True)
+                print(f"[TRACE CHAT PRE-EXTRACTION] Executing extract_and_store_memory for User: '{user_id}'", flush=True)
                 new_memory = self.pie.extract_and_store_memory(message, "", user_id=user_id)
                 if new_memory and new_memory.get('event_date'):
                     self.cal.evaluate_companion_moments(user_id=user_id)
@@ -41,12 +43,15 @@ class ConversationService:
                         "date": new_memory.get('event_date'),
                         "content": new_memory.get('content')
                     }
-                    print(f"[TRACE 2 - SCHEDULED INFO READY] User: {user_id}, Scheduled Info: {scheduled_info}", flush=True)
+                    print(f"[TRACE CHAT SCHEDULED INFO READY] User: '{user_id}' | Scheduled Info: {scheduled_info}", flush=True)
             except Exception as e:
-                print(f"[PIEService Warning] Reminder pre-extraction failed: {e}", flush=True)
+                print(f"[PIEService Warning] Reminder pre-extraction failed for User '{user_id}': {e}", flush=True)
 
         # Step 1: PIE Memory Retrieval
+        print(f"[TRACE CHAT RETRIEVAL] Querying recalled context for User: '{user_id}'...", flush=True)
         recalled_context = self.pie.retrieve_relevant_memories(message, user_id=user_id)
+        if recalled_context:
+            print(f"[TRACE CHAT RETRIEVAL SUCCESS] User: '{user_id}' | Recalled Context ({len(recalled_context)} chars)", flush=True)
 
         # Step 2: Personality Engine & System Prompt Assembly
         base_prompt = self.personality.get_system_prompt()
@@ -69,18 +74,19 @@ class ConversationService:
         full_system_prompt = "\n\n".join(prompt_sections)
 
         # Step 3: Single LLM Generation (Gemini)
+        print(f"[TRACE CHAT GENERATION] Invoking LLMService for User: '{user_id}'...", flush=True)
         raw_response = self.llm.generate_response(prompt=message, system_prompt=full_system_prompt)
 
         # Step 4: Response Validation
         validated_reply = self.validator.validate_and_format(raw_response, scheduled_info=scheduled_info)
+        reply_log = validated_reply.encode('ascii', 'replace').decode('ascii')
+        print(f"[TRACE CHAT VALIDATED REPLY] User: '{user_id}' | Reply: '{reply_log[:60]}...'", flush=True)
 
         # Step 5: Post-generation PIE Memory Extraction for normal conversational messages
         if not is_reminder_request:
             try:
                 self.pie.extract_and_store_memory(message, validated_reply, llm_client=self.llm.client, user_id=user_id)
             except Exception as e:
-                print(f"[PIEService Warning] Memory extraction failed silently: {e}")
+                print(f"[PIEService Warning] Memory extraction failed silently for User '{user_id}': {e}", flush=True)
 
         return validated_reply
-
-
