@@ -9,8 +9,8 @@ export interface AuthContextType {
   userProfile: UserProfile | null;
   loading: boolean;
   error: string | null;
-  login: (email: string, password: str) => Promise<void>;
-  signup: (email: string, password: str, displayName: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
+  signup: (email: string, password: string, displayName: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -69,7 +69,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const clearError = () => setError(null);
 
-  const login = async (email: string, password: str) => {
+  const login = async (email: string, password: string) => {
     setError(null);
     try {
       const { user: loggedUser, profile } = await authService.loginWithEmail(email, password);
@@ -82,7 +82,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const signup = async (email: string, password: str, displayName: string) => {
+  const signup = async (email: string, password: string, displayName: string) => {
     setError(null);
     try {
       const { user: signedUser, profile } = await authService.signUpWithEmail(email, password, displayName);

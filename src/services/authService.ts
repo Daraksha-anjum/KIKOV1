@@ -69,7 +69,7 @@ export const authService = {
   /**
    * Sign Up with Email and Password.
    */
-  async signUpWithEmail(email: string, password: str, displayName: string): Promise<{ user: User; profile: UserProfile }> {
+  async signUpWithEmail(email: string, password: string, displayName: string): Promise<{ user: User; profile: UserProfile }> {
     const credential = await createUserWithEmailAndPassword(auth, email, password);
     const user = credential.user;
 
@@ -84,7 +84,7 @@ export const authService = {
   /**
    * Log In with Email and Password.
    */
-  async loginWithEmail(email: string, password: str): Promise<{ user: User; profile: UserProfile }> {
+  async loginWithEmail(email: string, password: string): Promise<{ user: User; profile: UserProfile }> {
     const credential = await signInWithEmailAndPassword(auth, email, password);
     const user = credential.user;
     const profile = this.saveOrUpdateUserProfile(user);
