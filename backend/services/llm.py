@@ -26,12 +26,12 @@ class LLMService:
             from google import genai
             self.client = genai.Client(api_key=self.api_key)
             self.sdk_type = "genai"
-            print(f"[LLMService TRACE] Gemini Client initialized with google-genai SDK. Key length: {len(self.api_key)}", flush=True)
+            print(f"[LLMService TRACE] Gemini Client initialized with new google-genai SDK. Key length: {len(self.api_key)}", flush=True)
         except ImportError:
             try:
                 import google.generativeai as genai_legacy
                 genai_legacy.configure(api_key=self.api_key)
-                self.client = genai_legacy.GenerativeModel("gemini-1.5-flash-latest")
+                self.client = genai_legacy.GenerativeModel("gemini-pro")
                 self.sdk_type = "generativeai"
                 print(f"[LLMService TRACE] Gemini Client initialized with legacy google.generativeai SDK.", flush=True)
             except Exception as e:
@@ -41,6 +41,7 @@ class LLMService:
     def generate_response(self, prompt: str, system_prompt: str) -> str:
         """
         Generates response using Gemini API.
+        Uses valid, supported Gemini models for the google-genai SDK.
         Enforces Contextual Companion Safe Mode if API key is missing or request fails.
         """
         if not self.client:
@@ -57,13 +58,12 @@ class LLMService:
         quota_exhausted = False
 
         if getattr(self, "sdk_type", "") == "genai":
-            # Priority model sequence for google-genai SDK
+            # Valid, officially supported models in google-genai SDK
             candidate_models = [
                 "gemini-2.5-flash",
                 "gemini-2.0-flash",
-                "gemini-1.5-flash-latest",
-                "gemini-1.5-pro",
-                "gemini-2.0-flash-exp"
+                "gemini-2.5-pro",
+                "gemini-flash-latest"
             ]
 
             for model_name in candidate_models:
@@ -85,6 +85,8 @@ class LLMService:
                     if "429" in err_str or "resource_exhausted" in err_str or "quota" in err_str:
                         quota_exhausted = True
                         print(f"[LLM QUOTA EXHAUSTED] Model '{model_name}' failed due to 429 Quota Exhaustion: {err}", flush=True)
+                    elif "404" in err_str or "not_found" in err_str:
+                        print(f"[LLM MODEL NOT FOUND] Model '{model_name}' is not available for current API version (404 NOT_FOUND).", flush=True)
                     else:
                         print(f"[TRACE CHAT LLM MODEL EXCEPTION] Model '{model_name}' failed: {type(err).__name__}: {err}", flush=True)
                     continue
