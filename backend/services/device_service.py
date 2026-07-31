@@ -57,11 +57,13 @@ class DeviceService:
             existing = cursor.execute("SELECT * FROM user_devices WHERE device_token = ?", (device_token,)).fetchone()
 
             if existing:
+                prev_user = existing['user_id']
                 cursor.execute(
                     "UPDATE user_devices SET user_id = ?, platform = ?, app_version = ?, updated_at = ? WHERE device_token = ?",
                     (user_id, platform, app_version, now, device_token)
                 )
                 conn.commit()
+                print(f"[DeviceService IDEMPOTENT UPDATE] Device token '{device_token[:15]}...' updated/re-bound from user '{prev_user}' to User ID: '{user_id}'.", flush=True)
                 return dict(cursor.execute("SELECT * FROM user_devices WHERE device_token = ?", (device_token,)).fetchone())
 
             device_id = f"dev-{str(uuid.uuid4())[:8]}"
@@ -70,6 +72,7 @@ class DeviceService:
                 VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (device_id, user_id, device_token, platform, app_version, now, now))
             conn.commit()
+            print(f"[DeviceService IDEMPOTENT INSERT] Registered new device token '{device_token[:15]}...' for User ID: '{user_id}'.", flush=True)
 
             row = cursor.execute("SELECT * FROM user_devices WHERE id = ?", (device_id,)).fetchone()
             return dict(row)

@@ -2,7 +2,7 @@ import React, { createContext, useEffect, useState } from 'react';
 import type { User } from 'firebase/auth';
 import { authService } from '../services/authService';
 import type { UserProfile } from '../services/authService';
-import { registerDeviceTokenWithBackend } from '../firebase/messaging';
+import { registerDeviceTokenWithBackend, requestNotificationPermissionAndToken } from '../firebase/messaging';
 
 export interface AuthContextType {
   user: User | null;
@@ -53,12 +53,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setUserProfile(profile);
       setLoading(false);
 
-      // Trigger device token registration with authenticated Firebase UID if FCM token exists
+      // Trigger device token registration with authenticated Firebase UID upon login / session restore
       if (currentUser) {
         const storedFcmToken = localStorage.getItem('kiko_fcm_token');
         if (storedFcmToken) {
           registerDeviceTokenWithBackend(storedFcmToken, currentUser.uid).catch((err) => {
-            console.warn('[AuthContext] Device token registration error:', err);
+            console.warn('[AuthContext] Device token re-bind error:', err);
+          });
+        } else if ('Notification' in window && Notification.permission === 'granted') {
+          requestNotificationPermissionAndToken().then((res) => {
+            if (res.fcmToken) {
+              registerDeviceTokenWithBackend(res.fcmToken, currentUser.uid);
+            }
+          }).catch((err) => {
+            console.warn('[AuthContext] Automatic FCM token fetch warning:', err);
           });
         }
       }

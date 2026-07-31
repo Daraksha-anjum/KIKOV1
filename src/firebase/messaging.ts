@@ -44,7 +44,8 @@ export const registerServiceWorker = async (): Promise<ServiceWorkerRegistration
 export const registerDeviceTokenWithBackend = async (token: string, userId?: string) => {
   try {
     const cleanToken = token.trim();
-    console.log('[FCM Backend Registration] Sending token to backend for user:', userId || 'current user', cleanToken.substring(0, 20) + '...');
+    const resolvedUserId = userId || (await import('./firebase')).auth.currentUser?.uid || 'default_user';
+    console.log('[FCM Backend Registration] Sending token to backend for user:', resolvedUserId, cleanToken.substring(0, 20) + '...');
     const response = await fetch(`${API_BASE_URL}/device/register`, {
       method: 'POST',
       headers: getAuthHeaders(),
@@ -52,12 +53,12 @@ export const registerDeviceTokenWithBackend = async (token: string, userId?: str
         device_token: cleanToken,
         platform: 'web',
         app_version: '1.0.0',
-        ...(userId ? { user_id: userId } : {}),
+        user_id: resolvedUserId,
       }),
     });
     if (response.ok) {
       const data = await response.json();
-      console.log('[FCM Backend Registration SUCCESS] Token stored in production DB:', data);
+      console.log(`[STARTUP VERIFICATION] Authenticated UID: ${resolvedUserId} -> FCM Token Acquired: ${cleanToken.substring(0, 20)}... -> Device Registered Successfully!`, data);
     } else {
       console.warn('[FCM Backend Registration Error] Server responded with status:', response.status);
     }
